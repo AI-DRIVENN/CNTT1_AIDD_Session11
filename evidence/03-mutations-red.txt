@@ -1,0 +1,40 @@
+=== M1: Bỏ lọc owner ở GET /api/bookings ===
+✖ GET /api/bookings?owner=... chỉ trả lịch của đúng người đặt (358.8029ms)
+ℹ tests 14
+ℹ pass 13
+ℹ fail 1
+✖ failing tests:
+✖ GET /api/bookings?owner=... chỉ trả lịch của đúng người đặt (358.8029ms)
+
+=== M2: Phớt lờ skipConflicts ở POST /api/bookings ===
+✖ POST /api/bookings lặp tuần có skipConflicts=true chỉ tạo các tuần trống (23.39ms)
+ℹ tests 14
+ℹ pass 13
+ℹ fail 1
+✖ failing tests:
+✖ POST /api/bookings lặp tuần có skipConflicts=true chỉ tạo các tuần trống (23.39ms)
+
+=== M3: Cho phép weeks = 1 ở POST /api/bookings ===
+✖ POST /api/bookings lặp tuần với số tuần ngoài khoảng 2–12 bị từ chối 400 (16.6346ms)
+ℹ tests 14
+ℹ pass 13
+ℹ fail 1
+✖ failing tests:
+✖ POST /api/bookings lặp tuần với số tuần ngoài khoảng 2–12 bị từ chối 400 (16.6346ms)
+
+=== M4: scope=following hủy cả buổi trước đó ===
+✖ PATCH /api/bookings/:id/cancel với scope=following giữ nguyên buổi trước và hủy buổi từ đó về sau (47.2198ms)
+ℹ tests 14
+ℹ pass 13
+ℹ fail 1
+✖ failing tests:
+✖ PATCH /api/bookings/:id/cancel với scope=following giữ nguyên buổi trước và hủy buổi từ đó về sau (47.2198ms)
+
+=== M5: GET /api/rooms?date=... tính cả lịch cancelled ===
+✖ GET /api/rooms?date=... loại bỏ khung giờ đã hủy và cho đặt lại (63.4797ms)
+ℹ tests 14
+ℹ pass 13
+ℹ fail 1
+✖ failing tests:
+✖ GET /api/rooms?date=... loại bỏ khung giờ đã hủy và cho đặt lại (63.4797ms)
+
