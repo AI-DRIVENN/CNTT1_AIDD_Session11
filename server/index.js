@@ -26,6 +26,12 @@ const MIME_TYPES = {
   '.txt': 'text/plain; charset=utf-8',
 };
 
+const isBookingUnstarted = (date, startTime, now = Date.now()) => {
+  const [year, month, day] = date.split('-').map(Number);
+  const [hour, minute] = startTime.split(':').map(Number);
+  return new Date(year, month - 1, day, hour, minute, 0, 0).getTime() > now;
+};
+
 const send = (response, status, body) => {
   response.writeHead(status, {'content-type': 'application/json; charset=utf-8'});
   response.end(JSON.stringify(body));
@@ -197,29 +203,30 @@ createServer(async (request, response) => {
     if (!existing) return send(response, 404, {error: 'Không tìm thấy lịch đặt'});
 
     const now = Date.now();
-    const isUnstarted = (date, startTime) => {
-      const [year, month, day] = date.split('-').map(Number);
-      const [hour, minute] = startTime.split(':').map(Number);
-      return new Date(year, month - 1, day, hour, minute, 0, 0).getTime() > now;
-    };
-
     let cancelledIds = [];
     if (scope === 'following' && existing.seriesId) {
       const candidates = db
         .prepare("SELECT id, date, start_time AS startTime FROM bookings WHERE series_id = ? AND date >= ? AND status = 'booked' ORDER BY date ASC, id ASC")
         .all(existing.seriesId, existing.date);
       cancelledIds = candidates
-        .filter((row) => isUnstarted(row.date, row.startTime))
+        .filter((row) => isBookingUnstarted(row.date, row.startTime, now))
         .map((row) => row.id);
       if (cancelledIds.length > 0) {
         const updateStmt = db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?");
-        for (const id of cancelledIds) {
-          updateStmt.run(id);
+        db.exec('BEGIN');
+        try {
+          for (const id of cancelledIds) {
+            updateStmt.run(id);
+          }
+          db.exec('COMMIT');
+        } catch (error) {
+          db.exec('ROLLBACK');
+          throw error;
         }
       }
     } else {
       if (existing.status === 'booked') {
-        if (!isUnstarted(existing.date, existing.startTime)) {
+        if (!isBookingUnstarted(existing.date, existing.startTime, now)) {
           return send(response, 409, {error: 'Không thể hủy lịch đã bắt đầu hoặc đã qua'});
         }
         db.prepare("UPDATE bookings SET status = 'cancelled' WHERE id = ?").run(bookingId);
